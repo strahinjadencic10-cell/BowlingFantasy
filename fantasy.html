@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fantasy Bowling — KSS Super liga</title>
+  <style>
+    :root {
+      --grad-top: #ff5a00;
+      --grad-mid: #ff7b1c;
+      --navy: #14124d;
+      --navy-2: #0d0c36;
+      --bg: #eceef3;
+      --white: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --cap: #84cc16;
+      --line: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: #0b0f19; min-height: 100dvh; }
+    .phone {
+      width: 100%; max-width: 440px; min-height: 100dvh; margin: 0 auto;
+      background: var(--bg); position: relative; overflow-x: hidden;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      background: linear-gradient(90deg, var(--grad-top), var(--grad-mid));
+      color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; font-weight: 800; min-width: 0; }
+    .back-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35);
+      background: rgba(13,12,54,.35); color: #fff; font-size: 1.05rem; font-weight: 900;
+      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    }
+    .back-btn.hidden { visibility: hidden; pointer-events: none; }
+    .pill-dd {
+      background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.35);
+      color: #fff; border-radius: 999px; padding: 5px 10px; font-size: .78rem; font-weight: 800;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .lock-pill {
+      background: rgba(13,12,54,.75); color: #fff; border: 1px solid rgba(255,255,255,.3);
+      border-radius: 999px; padding: 6px 10px; font-size: .74rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    .lock-pill.unlocked { background: #16a34a; border-color: #bbf7d0; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .hero-grad {
+      background: linear-gradient(180deg, var(--grad-top), var(--grad-mid) 78%, var(--bg) 78%);
+      padding: 10px 14px 20px;
+    }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; text-align: center; color: #fff; font-weight: 800; margin-bottom: 10px; }
+    .seg div { padding: 9px; border-bottom: 3px solid transparent; cursor: pointer; }
+    .seg div.active { border-bottom-color: #fff; }
+    .sec-title { color: #fff; font-weight: 900; font-size: 1.02rem; margin: 4px 0 8px; display: flex; justify-content: space-between; }
+    .status-strip {
+      background: rgba(255,255,255,.22); color: #fff; border-radius: 10px; padding: 8px 11px;
+      font-size: .8rem; font-weight: 800; display: flex; justify-content: space-between; margin-bottom: 12px;
+    }
+
+    .team-slots { display: flex; flex-direction: column; gap: 10px; }
+    .team-slot-btn {
+      width: 100%; border-radius: 14px; padding: 15px 14px; font-weight: 900; font-size: .96rem;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+      background: #fff; color: var(--navy); border: 2px dashed rgba(20,18,77,.28);
+      box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    }
+    .team-slot-btn.filled { background: var(--navy); color: #fff; border: 2px solid rgba(255,255,255,.22); }
+    .slot-sub { font-size: .76rem; font-weight: 700; opacity: .82; }
+
+    /* HUB TIMA (kao Evroliga pre ulaska na teren) */
+    .hub-hero {
+      background: linear-gradient(180deg, var(--grad-top), var(--grad-mid) 68%, var(--bg) 68%);
+      padding: 12px 14px 4px;
+    }
+    .team-hub-card {
+      background: var(--navy); color: #fff; border-radius: 18px; padding: 16px;
+      box-shadow: 0 10px 24px rgba(13,12,54,.24);
+    }
+    .hub-kpis {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;
+      background: rgba(255,255,255,.08); border-radius: 12px; padding: 10px 6px; margin: 12px 0;
+    }
+    .hub-kpis small { display: block; font-size: .66rem; color: #cbd5e1; font-weight: 700; }
+    .hub-kpis b { font-size: 1.08rem; }
+
+    .card-white { background: #fff; border-radius: 16px; padding: 14px; margin: 12px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .league-item {
+      border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin-top: 8px;
+      background: #f8fafc;
+    }
+    .league-row { display: flex; justify-content: space-between; font-size: .85rem; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
+    .league-row:last-child { border-bottom: none; }
+
+    .hud-wrap { background: linear-gradient(180deg, var(--grad-top), var(--grad-mid)); padding: 8px 12px 14px; }
+    .hud-dark {
+      background: var(--navy); color: #fff; border-radius: 12px; padding: 9px 10px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; margin-bottom: 8px;
+    }
+    .hud-dark small, .hud-gold small { display: block; font-size: .64rem; opacity: .85; font-weight: 700; }
+    .hud-dark b, .hud-gold b { font-size: 1.02rem; }
+    .hud-gold {
+      background: linear-gradient(90deg, #f59e0b, #fb923c); color: #fff; border-radius: 12px; padding: 9px 10px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: center;
+    }
+
+    .lane-board {
+      position: relative; padding: 14px 10px 18px;
+      background:
+        repeating-linear-gradient(90deg, #d7a86e 0 26px, #c69358 26px 28px),
+        linear-gradient(180deg, #e2b882, #c8955a);
+      border-bottom: 4px solid #1f2937;
+    }
+    .side-tools, .side-tools-r {
+      position: absolute; top: 12px; display: flex; flex-direction: column; gap: 7px; z-index: 5;
+    }
+    .side-tools { left: 8px; }
+    .side-tools-r { right: 8px; }
+    .tool-btn {
+      background: #fff; color: var(--navy); border: none; border-radius: 9px; padding: 8px 9px;
+      font-size: .72rem; font-weight: 900; box-shadow: 0 2px 6px rgba(0,0,0,.22); cursor: pointer;
+    }
+    .tool-btn.cap-on { background: var(--cap); color: #0b1904; }
+
+    .formation { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 84%; }
+
+    .slot { text-align: center; position: relative; }
+    .jersey-box {
+      width: 64px; height: 54px; margin: 0 auto 4px; border-radius: 12px;
+      display: grid; place-items: center; font-weight: 900; font-size: .74rem;
+      background: rgba(255,255,255,.9); border: 2px dashed var(--navy); color: var(--navy); cursor: pointer;
+      position: relative;
+    }
+    .jersey-box.filled { border: 2px solid #fff; background: var(--navy); color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+    .cap-tag {
+      position: absolute; right: -6px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--cap); color: #0b1904; font-weight: 900; font-size: .72rem; display: grid; place-items: center;
+      border: 2px solid #fff;
+    }
+    .x-btn {
+      position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%;
+      background: #fff; color: #111; border: 1px solid #cbd5e1; font-size: .75rem; font-weight: 900; cursor: pointer;
+    }
+    .p-plate { background: var(--navy); color: #fff; font-size: .7rem; font-weight: 800; padding: 3px 5px; border-radius: 6px 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-stats { background: #fff; color: var(--ink); font-size: .68rem; font-weight: 800; padding: 3px 4px; border-radius: 0 0 6px 6px; display: flex; justify-content: space-around; }
+
+    /* ŠIRE POLJE ZA IZMENE PREKO CELOG EKRANA */
+    .bench-wrap { background: var(--navy-2); color: #fff; padding: 14px 12px 18px; width: 100%; }
+    .bench-heads { display: flex; justify-content: space-between; font-size: .76rem; font-weight: 900; margin-bottom: 10px; letter-spacing: .2px; }
+    .bench-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .bench-card {
+      width: 100%; background: #19185e; border-radius: 14px; padding: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      cursor: pointer; border: 1px solid rgba(255,255,255,.16);
+    }
+    .bench-pill {
+      background: rgba(255,255,255,.12); color: #fde047; font-size: .76rem; font-weight: 800;
+      padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+    }
+
+    .profile-card { background: var(--navy); color: #fff; border-radius: 16px; padding: 16px; margin: 14px; }
+    .profile-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 12px 0; }
+    .profile-kpis small { display: block; font-size: .68rem; color: #c7d2fe; }
+    .profile-kpis b { font-size: 1.15rem; }
+    .cta-orange {
+      width: 100%; background: var(--grad-top); color: #fff; border: none; border-radius: 12px;
+      padding: 13px; font-weight: 900; font-size: .95rem; cursor: pointer;
+    }
+    .cta-navy {
+      width: 100%; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.28);
+      border-radius: 12px; padding: 11px; font-weight: 800; font-size: .9rem; cursor: pointer; margin-top: 8px;
+    }
+
+    .list-row {
+      background: #fff; border-radius: 12px; padding: 12px; margin: 8px 14px;
+      display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line);
+    }
+    .btn-sm { background: var(--navy); color: #fff; border: none; border-radius: 9px; padding: 9px 13px; font-weight: 800; cursor: pointer; }
+    .btn-sm.orange { background: var(--grad-top); }
+    input, select { padding: 10px 11px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: .92rem; }
+
+    .lock-box { text-align: center; padding: 28px 14px; }
+    .lock-box input { width: 160px; text-align: center; font-size: 1.1rem; letter-spacing: 4px; margin: 12px 0; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 440px; background: #fff; border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 7px 0 calc(7px + env(safe-area-inset-bottom)); z-index: 40;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: .68rem; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--grad-top); }
+    .nav-btn span { font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="back-btn hidden" id="topBackBtn" onclick="goBack()" aria-label="Nazad">←</button>
+      <div class="pill-dd">Super liga SRB</div>
+      <div class="pill-dd" id="topTeamName">Tim 1</div>
+    </div>
+    <button class="lock-pill" id="lockBtn" onclick="toggleLock()">🔒 Zaključano</button>
+  </div>
+
+  <!-- HOME -->
+  <section id="scr-home" class="screen active">
+    <div class="hero-grad">
+      <div class="seg">
+        <div class="active">Klasičan</div>
+        <div onclick="alert('Draft režim stiže kasnije.')">Draft</div>
+      </div>
+      <div class="sec-title"><span>KLASIČAN FANTASY</span><span>6+2</span></div>
+      <div class="status-strip">
+        <span>KOLO <b id="homeRound">1</b> · KREDITI <b id="homeBudget">100.0</b></span>
+        <span>LIVE RUKA</span>
+      </div>
+      <div class="team-slots" id="homeSlots"></div>
+    </div>
+  </section>
+
+  <!-- HUB TIMA + LIGE (prvi ekran posle klika na tim) -->
+  <section id="scr-hub" class="screen">
+    <div class="hub-hero">
+      <div class="team-hub-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:.72rem;opacity:.75;font-weight:800;">TVOJ TIM</div>
+            <div style="font-size:1.25rem;font-weight:900;" id="hubTeamTitle">Tim 1</div>
+          </div>
+          <button class="btn-sm orange" onclick="renameActiveTeam()">Izmeni naziv</button>
+        </div>
+
+        <div class="hub-kpis">
+          <div><small>IGRAČI</small><b id="hubRosterCount">0/8</b></div>
+          <div><small>KREDITI</small><b id="hubCredits">100.0</b></div>
+          <div><small>UKUPNO FPT</small><b id="hubPoints">0</b></div>
+        </div>
+
+        <button class="cta-orange" onclick="go('squad')">Moj tim</button>
+        <button class="cta-navy" onclick="go('market')">Tržište igrača</button>
+      </div>
+    </div>
+
+    <div class="card-white">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:900;">Lige u kojima se takmičiš</div>
+        <button class="btn-sm" onclick="createLeague()">+ Napravi ligu</button>
+      </div>
+      <div style="font-size:.8rem;color:#6b7280;margin-bottom:8px;">
+        Napravi ligu sa društvom i uporedi poene svojih slotova (Tim 1, Tim 2, Tim 3) ili dodaj rivala.
+      </div>
+      <div id="leaguesList"></div>
+    </div>
+  </section>
+
+  <!-- SASTAV (6 + 2) -->
+  <section id="scr-squad" class="screen">
+    <div class="hud-wrap">
+      <div class="hud-dark">
+        <div><small>KOLO</small><b id="hudRound">1</b></div>
+        <div><small>IGRAČI</small><b id="hudCount">0/8</b></div>
+        <div><small>LIVE RUKA</small><b id="hudLivePts">0</b></div>
+      </div>
+      <div class="hud-gold">
+        <div><small>KREDITI</small><b id="hudBudget">100.0</b></div>
+        <div><small>UKUPNO FPT</small><b id="hudTotalPts">0</b></div>
+      </div>
+    </div>
+
+    <div class="lane-board">
+      <div class="side-tools">
+        <button class="tool-btn" id="capModeBtn" onclick="toggleCapMode()">CAP</button>
+        <button class="tool-btn" onclick="goBack()">←</button>
+      </div>
+      <div class="side-tools-r">
+        <button class="tool-btn" onclick="go('market')">+</button>
+        <button class="tool-btn" onclick="go('live')">LIVE</button>
+      </div>
+      <div class="formation" id="starterFormation"></div>
+    </div>
+
+    <div class="bench-wrap">
+      <div class="bench-heads">
+        <span>IZMENE / KLUPA (50% FPT)</span>
+        <span id="swapHint">Tapni za zamenu</span>
+      </div>
+      <div class="bench-list" id="benchGrid"></div>
+    </div>
+  </section>
+
+  <!-- TRŽIŠTE -->
+  <section id="scr-market" class="screen">
+    <div style="padding:12px 14px 4px;display:flex;gap:8px;">
+      <input id="qInput" placeholder="Pretraži igrača..." style="flex:1;" />
+      <select id="clubFilter"><option value="">Svi klubovi</option></select>
+    </div>
+    <div id="marketList"></div>
+  </section>
+
+  <!-- LIVE (ZAKLJUČANO) -->
+  <section id="scr-live" class="screen">
+    <div id="liveLocked" class="card-white lock-box">
+      <div style="font-size:1.5rem;">🔒</div>
+      <div style="font-weight:900;">Zaključano</div>
+      <input id="pinLiveInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" />
+      <button class="cta-orange" onclick="unlockWithInput('pinLiveInput')">Otključaj</button>
+    </div>
+
+    <div id="livePanel" style="display:none;">
+      <div class="profile-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-weight:900;font-size:1.15rem;" id="liveTeamTitle">Tim 1</div>
+          <span style="background:#16a34a;padding:3px 9px;border-radius:999px;font-size:.72rem;font-weight:800;">LIVE</span>
+        </div>
+        <div class="profile-kpis">
+          <div><small>RUKA FPT</small><b id="pLiveFpt">0</b></div>
+          <div><small>ZAKLJUČENO</small><b id="pSavedFpt">0</b></div>
+          <div><small>UKUPNO</small><b id="pTotalFpt">0</b></div>
+        </div>
+        <button class="cta-orange" onclick="finishRound()">Zaključi kolo</button>
+      </div>
+
+      <div class="card-white">
+        <div style="font-weight:900;margin-bottom:8px;">Unos posle ruke</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <select id="livePlayer"></select>
+          <select id="liveLeg">
+            <option value="1">1. ruka</option>
+            <option value="2">2. ruka</option>
+            <option value="3">3. ruka</option>
+            <option value="4">4. ruka</option>
+          </select>
+          <input id="livePins" type="number" inputmode="numeric" placeholder="Čunjevi (npr. 154)" />
+          <input id="liveNines" type="number" inputmode="numeric" placeholder="9-ke (0)" value="0" />
+        </div>
+        <button class="cta-orange" onclick="addLeg()">Dodaj ruku</button>
+        <div id="liveHistory" style="margin-top:10px;font-size:.84rem;color:#374151;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KLUBOVI / JSON (ZAKLJUČANO) -->
+  <section id="scr-stats" class="screen">
+    <div id="statsLocked" class="card-white lock-box">
+      <div style="font-size:1.5rem;">🔒</div>
+      <div style="font-weight:900;">Zaključano</div>
+      <input id="pinStatsInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" />
+      <button class="cta-orange" onclick="unlockWithInput('pinStatsInput')">Otključaj</button>
+    </div>
+
+    <div id="statsPanel" class="card-white" style="display:none;">
+      <div style="font-weight:900;margin-bottom:6px;">Klubovi i igrači (JSON)</div>
+      <textarea id="jsonBox" style="width:100%;height:220px;border-radius:10px;padding:10px;font-family:monospace;font-size:.78rem;"></textarea>
+      <button class="cta-orange" style="margin-top:8px;" onclick="saveJson()">Sačuvaj listu</button>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-scr="home" onclick="go('home')"><span>🏠</span>Home</button>
+    <button class="nav-btn" data-scr="hub" onclick="go('hub')"><span>🏆</span>Tim & Lige</button>
+    <button class="nav-btn" data-scr="market" onclick="go('market')"><span>➕</span>Igrači</button>
+    <button class="nav-btn" data-scr="live" onclick="go('live')"><span>📊</span>Live</button>
+    <button class="nav-btn" data-scr="stats" onclick="go('stats')"><span>🔒</span>Klubovi</button>
+  </nav>
+</div>
+
+<script>
+const KEY = "fb_lane_v8_hub_leagues";
+const ACCESS_CODE = "9999";
+const START_BUDGET = 100.0;
+const STARTERS_COUNT = 6;
+const BENCH_COUNT = 2;
+const TOTAL_LIMIT = STARTERS_COUNT + BENCH_COUNT;
+
+const sortByPriceDesc = (a, b) => (b.price - a.price) || ((b.avg || 0) - (a.avg || 0));
+
+const defaultPlayers = [
+  { id:1,  name:"Igor Kovačić", club:"Beograd", num:1, avg:671.5, price:15.0 },
+  { id:2,  name:"Daniel Tepša", club:"Beograd", num:2, avg:647.5, price:14.0 },
+  { id:3,  name:"Želislav Jakab", club:"Beograd", num:3, avg:616.6, price:12.0 },
+  { id:4,  name:"Bojan Kličarić", club:"Beograd", num:4, avg:613.9, price:11.5 },
+  { id:5,  name:"Njegoš Šakić", club:"Beograd", num:5, avg:613.4, price:11.0 },
+  { id:6,  name:"Radovan Vlajkov", club:"Beograd", num:6, avg:608.9, price:10.5 },
+  { id:7,  name:"Mateja Šakić", club:"Beograd", num:7, avg:603.9, price:10.0 },
+  { id:8,  name:"Aleksandar Milinković", club:"Beograd", num:8, avg:596.8, price:7.0 },
+  { id:9,  name:"Mateja Tadić", club:"Crvena zvezda", num:9, avg:645.2, price:14.5 },
+  { id:10, name:"Dragan Gajin", club:"Crvena zvezda", num:10, avg:623.9, price:12.0 },
+  { id:11, name:"Adrian Lončarević", club:"Crvena zvezda", num:11, avg:616.8, price:11.0 },
+  { id:12, name:"Ilija Jevremović", club:"Crvena zvezda", num:12, avg:598.6, price:7.0 },
+  { id:13, name:"Goran Ostojić", club:"Crvena zvezda", num:13, avg:594.0, price:6.5 },
+  { id:14, name:"Jovica Štikovac", club:"Crvena zvezda", num:14, avg:591.6, price:6.0 },
+  { id:15, name:"Goran Cimeša", club:"Crvena zvezda", num:15, avg:580.2, price:5.5 },
+  { id:16, name:"Novak Obradović", club:"Crvena zvezda", num:16, avg:572.0, price:5.0 },
+  { id:17, name:"Zdravko Kresović", club:"Vojvodina", num:17, avg:661.6, price:15.0 },
+  { id:18, name:"Bogdan Kurjakov", club:"Vojvodina", num:18, avg:614.0, price:11.5 },
+  { id:19, name:"Damir Dojić", club:"Vojvodina", num:19, avg:603.3, price:10.0 },
+  { id:20, name:"Igor Nikolić", club:"Vojvodina", num:20, avg:595.4, price:7.0 },
+  { id:21, name:"Predrag Majstorović", club:"Vojvodina", num:21, avg:591.4, price:6.5 },
+  { id:22, name:"Andor Rac", club:"Vojvodina", num:22, avg:590.7, price:6.0 },
+  { id:23, name:"Boris Relota", club:"Vojvodina", num:23, avg:589.0, price:6.0 },
+  { id:24, name:"Boris Keregđarto", club:"Vojvodina", num:24, avg:587.3, price:5.5 },
+  { id:25, name:"Vojislav Kovačević", club:"Vojvodina", num:25, avg:578.0, price:5.0 },
+  { id:26, name:"Mane Zrnić", club:"Spartak 024", num:26, avg:601.0, price:10.5 },
+  { id:27, name:"David Lainščak", club:"Spartak 024", num:27, avg:599.0, price:7.0 },
+  { id:28, name:"Slaven Skenderović", club:"Spartak 024", num:28, avg:592.3, price:6.5 },
+  { id:29, name:"Borislav Bajić", club:"Spartak 024", num:29, avg:590.8, price:6.5 },
+  { id:30, name:"Milorad Vojnović", club:"Spartak 024", num:30, avg:589.7, price:6.0 },
+  { id:31, name:"Goran Vekić", club:"Spartak 024", num:31, avg:589.2, price:6.0 },
+  { id:32, name:"Stevan Živković", club:"Spartak 024", num:32, avg:569.5, price:5.5 },
+  { id:33, name:"Kristijan Keri", club:"Spartak 024", num:33, avg:553.3, price:5.0 },
+  { id:34, name:"Dušan Ljubinković", club:"Spartak 024", num:34, avg:552.7, price:4.0 },
+  { id:35, name:"Slobodan Simonović", club:"Banat", num:35, avg:608.0, price:11.0 },
+  { id:36, name:"Vuk Boškov", club:"Banat", num:36, avg:594.8, price:7.0 },
+  { id:37, name:"Nemanja Todorović", club:"Banat", num:37, avg:583.6, price:6.5 },
+  { id:38, name:"Danilo Vlajkov", club:"Banat", num:38, avg:581.4, price:6.0 },
+  { id:39, name:"Dragan Stepanov", club:"Banat", num:39, avg:568.2, price:5.5 },
+  { id:40, name:"Ljubiša Stamenković", club:"Banat", num:40, avg:564.0, price:5.5 },
+  { id:41, name:"Dušan Čekić", club:"Banat", num:41, avg:559.7, price:5.0 },
+  { id:42, name:"Svetomir Rakić", club:"Banat", num:42, avg:0, price:4.0 },
+  { id:43, name:"Mladen Jovanović", club:"Partizan", num:43, avg:619.4, price:12.0 },
+  { id:44, name:"Nikola Matijaš", club:"Partizan", num:44, avg:599.8, price:10.0 },
+  { id:45, name:"Dragan Marković", club:"Partizan", num:45, avg:599.0, price:7.0 },
+  { id:46, name:"Miloš Rajić", club:"Partizan", num:46, avg:596.4, price:7.0 },
+  { id:47, name:"Aleksandar Kuzmanović", club:"Partizan", num:47, avg:581.7, price:6.0 },
+  { id:48, name:"Božidar Jurišić", club:"Partizan", num:48, avg:580.0, price:6.0 },
+  { id:49, name:"Goran Bukva", club:"Partizan", num:49, avg:577.7, price:5.5 },
+  { id:50, name:"Jovica Janković", club:"Partizan", num:50, avg:563.0, price:5.0 },
+  { id:51, name:"Miloš Simijonović", club:"Mladost", num:51, avg:655.1, price:14.5 },
+  { id:52, name:"Marko Marinković", club:"Mladost", num:52, avg:599.6, price:10.0 },
+  { id:53, name:"Nenad Radović", club:"Mladost", num:53, avg:590.0, price:7.0 },
+  { id:54, name:"Dragoslav Vuksanović", club:"Mladost", num:54, avg:588.2, price:6.5 },
+  { id:55, name:"Dejan Stupar", club:"Mladost", num:55, avg:583.3, price:6.5 },
+  { id:56, name:"Veljko Barać", club:"Mladost", num:56, avg:572.5, price:6.0 },
+  { id:57, name:"Saša Karzić", club:"Mladost", num:57, avg:572.0, price:5.5 },
+  { id:58, name:"Igor Gajić", club:"Mladost", num:58, avg:569.8, price:5.5 },
+  { id:59, name:"Strahinja Denčić", club:"Mladost", num:59, avg:569.7, price:5.5 },
+  { id:60, name:"Stefan Paločevic", club:"Mladost", num:60, avg:562.0, price:5.0 },
+  { id:61, name:"Goran Marković", club:"Mladost", num:61, avg:0, price:4.0 },
+  { id:62, name:"Nikola Laketić", club:"Mladost", num:62, avg:0, price:4.0 },
+  { id:63, name:"Čaba Zavarko", club:"Jedinstvo", num:63, avg:600.4, price:10.5 },
+  { id:64, name:"Ivan Milosavljević", club:"Jedinstvo", num:64, avg:590.7, price:7.0 },
+  { id:65, name:"Ervin Komaromi", club:"Jedinstvo", num:65, avg:589.2, price:6.5 },
+  { id:66, name:"Sebastian Magda", club:"Jedinstvo", num:66, avg:589.0, price:6.5 },
+  { id:67, name:"Robert Ernješi", club:"Jedinstvo", num:67, avg:587.4, price:6.0 },
+  { id:68, name:"Uroš Papić", club:"Jedinstvo", num:68, avg:582.1, price:5.5 },
+  { id:69, name:"Goran Bugarski", club:"Jedinstvo", num:69, avg:570.3, price:5.0 },
+  { id:70, name:"Sebastian Molnar", club:"Jedinstvo", num:70, avg:548.5, price:4.0 },
+  { id:71, name:"Uroš Jagličić", club:"Slavia Okno", num:71, avg:641.3, price:13.5 },
+  { id:72, name:"Miroslav Hrček", club:"Slavia Okno", num:72, avg:595.6, price:7.0 },
+  { id:73, name:"Milan Čikić", club:"Slavia Okno", num:73, avg:592.0, price:6.5 },
+  { id:74, name:"Jaroslav Strakušek", club:"Slavia Okno", num:74, avg:588.3, price:6.5 },
+  { id:75, name:"Andraš Biro", club:"Slavia Okno", num:75, avg:586.1, price:6.0 },
+  { id:76, name:"Zlatko Čala", club:"Slavia Okno", num:76, avg:580.3, price:6.0 },
+  { id:77, name:"Zoran Milosavljević", club:"Slavia Okno", num:77, avg:579.7, price:5.5 },
+  { id:78, name:"Dušan Prodanov", club:"Slavia Okno", num:78, avg:577.9, price:5.0 },
+  { id:79, name:"Karolj Šike", club:"Slavia Okno", num:79, avg:552.7, price:4.0 },
+  { id:80, name:"Danilo Mandić", club:"Vihor", num:80, avg:598.1, price:10.0 },
+  { id:81, name:"Siniša Zavođa", club:"Vihor", num:81, avg:580.4, price:7.0 },
+  { id:82, name:"Damir Trivić", club:"Vihor", num:82, avg:580.0, price:6.5 },
+  { id:83, name:"Aleksandar Stojšić", club:"Vihor", num:83, avg:576.9, price:6.5 },
+  { id:84, name:"Dragoslav Dobrić", club:"Vihor", num:84, avg:568.8, price:6.0 },
+  { id:85, name:"Miroslav Vitman", club:"Vihor", num:85, avg:560.0, price:5.5 },
+  { id:86, name:"Mile Šaula", club:"Vihor", num:86, avg:543.0, price:5.0 },
+  { id:87, name:"Milorad Dragojević", club:"Vihor", num:87, avg:517.0, price:4.0 },
+  { id:88, name:"Nenad Durman", club:"Vihor", num:88, avg:0, price:4.0 }
+].sort(sortByPriceDesc);
+
+function makeEmptyTeam(defaultName) {
+  return { name: "", defaultName, budget: START_BUDGET, savedFpt: 0, roster: [], captainId: null, legs: [] };
+}
+
+let db = JSON.parse(localStorage.getItem(KEY) || "null") || {
+  activeTeam: 0,
+  round: 1,
+  teams: [makeEmptyTeam("Tim 1"), makeEmptyTeam("Tim 2"), makeEmptyTeam("Tim 3")],
+  leagues: [{ id: 1, name: "Kuglaška liga ekipe", rivals: [{ name: "Rival 1", pts: 0 }] }],
+  players: defaultPlayers
+};
+
+let currentScreen = "home";
+let historyStack = [];
+let isUnlocked = false;
+let capMode = false;
+let swapFromIndex = null;
+
+const curTeam = () => db.teams[db.activeTeam];
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+function go(name, push = true) {
+  if (push && name !== currentScreen) historyStack.push(currentScreen);
+  currentScreen = name;
+  swapFromIndex = null;
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("scr-" + name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.scr === name));
+  document.getElementById("topBackBtn").classList.toggle("hidden", name === "home" && !historyStack.length);
+  render();
+}
+
+function goBack() {
+  const prev = historyStack.pop() || "home";
+  go(prev, false);
+}
+
+function toggleLock() {
+  if (isUnlocked) { isUnlocked = false; render(); return; }
+  const code = prompt("Šifra:");
+  if (code === ACCESS_CODE) { isUnlocked = true; render(); }
+  else if (code !== null) alert("Pogrešna šifra.");
+}
+
+function unlockWithInput(inputId) {
+  const val = document.getElementById(inputId).value.trim();
+  if (val === ACCESS_CODE) {
+    isUnlocked = true;
+    document.getElementById(inputId).value = "";
+    render();
+  } else alert("Pogrešna šifra.");
+}
+
+function selectTeamSlot(idx) {
+  db.activeTeam = idx;
+  const t = curTeam();
+  if (!t.name) {
+    const typed = prompt("Naziv tima:");
+    t.name = (typed && typed.trim()) || t.defaultName;
+  }
+  go("hub");
+}
+
+function renameActiveTeam() {
+  const t = curTeam();
+  const typed = prompt("Novi naziv tima:", t.name || t.defaultName);
+  if (typed && typed.trim()) { t.name = typed.trim(); render(); }
+}
+
+function createLeague() {
+  const name = prompt("Naziv lige:");
+  if (!name || !name.trim()) return;
+  db.leagues.push({ id: Date.now(), name: name.trim(), rivals: [] });
+  render();
+}
+
+function addRival(leagueId) {
+  const lg = db.leagues.find(x => x.id === leagueId);
+  if (!lg) return;
+  const name = prompt("Ime rivala / ekipe:");
+  if (!name || !name.trim()) return;
+  const pts = parseFloat(prompt("Poeni rivala:", "0") || "0") || 0;
+  lg.rivals.push({ name: name.trim(), pts });
+  render();
+}
+
+function toggleCapMode() {
+  capMode = !capMode;
+  swapFromIndex = null;
+  document.getElementById("capModeBtn").classList.toggle("cap-on", capMode);
+  render();
+}
+
+function playerPts(id) {
+  const t = curTeam();
+  const idx = t.roster.indexOf(id);
+  if (idx === -1) return 0;
+  const base = t.legs.filter(l => l.playerId === id).reduce((a, b) => a + b.pts, 0);
+  const benchMult = idx >= STARTERS_COUNT ? 0.5 : 1;
+  const capMult = t.captainId === id ? 2 : 1;
+  return +(base * benchMult * capMult).toFixed(1);
+}
+
+function render() {
+  save();
+  const t = curTeam();
+  const liveTotal = +t.roster.reduce((s, id) => s + playerPts(id), 0).toFixed(1);
+  const totalFpt = +(t.savedFpt + liveTotal).toFixed(1);
+  const teamLabel = t.name || t.defaultName;
+
+  const lockBtn = document.getElementById("lockBtn");
+  lockBtn.textContent = isUnlocked ? "🔓 Otključano" : "🔒 Zaključano";
+  lockBtn.classList.toggle("unlocked", isUnlocked);
+
+  document.getElementById("liveLocked").style.display = isUnlocked ? "none" : "block";
+  document.getElementById("livePanel").style.display = isUnlocked ? "block" : "none";
+  document.getElementById("statsLocked").style.display = isUnlocked ? "none" : "block";
+  document.getElementById("statsPanel").style.display = isUnlocked ? "block" : "none";
+
+  document.getElementById("topTeamName").textContent = teamLabel;
+  document.getElementById("homeRound").textContent = db.round;
+  document.getElementById("homeBudget").textContent = t.budget.toFixed(1);
+  document.getElementById("liveTeamTitle").textContent = teamLabel;
+
+  document.getElementById("homeSlots").innerHTML = db.teams.map((tm, i) => {
+    const filled = !!tm.name;
+    return `
+      <button class="team-slot-btn ${filled ? "filled" : ""}" onclick="selectTeamSlot(${i})">
+        <span>${filled ? tm.name : "Kreiraj tim"}</span>
+        <span class="slot-sub">${filled ? `${tm.roster.length}/8 · ${tm.savedFpt} FPT` : "+"}</span>
+      </button>`;
+  }).join("");
+
+  // Hub
+  document.getElementById("hubTeamTitle").textContent = teamLabel;
+  document.getElementById("hubRosterCount").textContent = `${t.roster.length}/${TOTAL_LIMIT}`;
+  document.getElementById("hubCredits").textContent = t.budget.toFixed(1);
+  document.getElementById("hubPoints").textContent = totalFpt;
+
+  // Lige
+  const entries = [
+    ...db.teams.filter(tm => tm.name).map(tm => ({ name: tm.name, pts: tm.savedFpt, mine: true }))
+  ];
+  document.getElementById("leaguesList").innerHTML = db.leagues.map(lg => {
+    const table = [...entries, ...lg.rivals.map(r => ({ name: r.name, pts: r.pts, mine: false }))].sort((a,b) => b.pts - a.pts);
+    return `
+      <div class="league-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <b style="color:var(--navy);">${lg.name}</b>
+          <button class="btn-sm" style="padding:5px 9px;font-size:.75rem;" onclick="addRival(${lg.id})">+ Rival</button>
+        </div>
+        ${table.length ? table.map((row, idx) => `
+          <div class="league-row">
+            <span><b>${idx+1}.</b> ${row.name} ${row.mine ? '<span style="color:var(--grad-top);font-weight:800;">(Ti)</span>' : ""}</span>
+            <b>${row.pts} FPT</b>
+          </div>
+        `).join("") : '<div style="font-size:.78rem;color:#6b7280;">Dodaj rivale ili napravi tim.</div>'}
+      </div>`;
+  }).join("");
+
+  // HUD
+  document.getElementById("hudRound").textContent = db.round;
+  document.getElementById("hudCount").textContent = `${t.roster.length}/${TOTAL_LIMIT}`;
+  document.getElementById("hudLivePts").textContent = liveTotal;
+  document.getElementById("hudBudget").textContent = t.budget.toFixed(1);
+  document.getElementById("hudTotalPts").textContent = totalFpt;
+
+  document.getElementById("pLiveFpt").textContent = liveTotal;
+  document.getElementById("pSavedFpt").textContent = t.savedFpt.toFixed(1);
+  document.getElementById("pTotalFpt").textContent = totalFpt;
+
+  // Starteri (6)
+  const slotHtml = (i) => {
+    const id = t.roster[i];
+    const p = db.players.find(x => x.id === id);
+    if (!p) return `<div class="slot" onclick="go('market')"><div class="jersey-box">+ ${i+1}</div></div>`;
+    const isCap = t.captainId === p.id;
+    const isSel = swapFromIndex === i;
+    return `
+      <div class="slot" onclick="onRosterSlotClick(${i}, ${p.id})">
+        <div class="jersey-box filled" style="${isSel ? "outline:3px solid #84cc16;" : ""}">
+          ${p.club.slice(0,3).toUpperCase()} ${p.num}
+          ${isCap ? '<div class="cap-tag">C</div>' : ""}
+          <button class="x-btn" onclick="event.stopPropagation();removePlayer(${p.id})">×</button>
+        </div>
+        <div class="p-plate">${p.name}</div>
+        <div class="p-stats"><span>${p.avg || "—"}</span><span>${playerPts(p.id)}</span></div>
+      </div>`;
+  };
+
+  document.getElementById("starterFormation").innerHTML = `
+    <div class="row-3">${slotHtml(0)}${slotHtml(1)}${slotHtml(2)}</div>
+    <div class="row-3">${slotHtml(3)}${slotHtml(4)}${slotHtml(5)}</div>
+  `;
+
+  // Izmene preko cele širine ekrana
+  document.getElementById("swapHint").textContent = swapFromIndex !== null ? "Izaberi igrača za zamenu" : "Tapni za zamenu";
+  document.getElementById("benchGrid").innerHTML = [0,1].map(bIdx => {
+    const rIdx = STARTERS_COUNT + bIdx;
+    const id = t.roster[rIdx];
+    const p = db.players.find(x => x.id === id);
+    const isSel = swapFromIndex === rIdx;
+    if (!p) {
+      return `
+        <div class="bench-card" onclick="go('market')">
+          <div>
+            <div style="font-weight:900;">+ Izmena ${bIdx+1}</div>
+            <div style="font-size:.76rem;opacity:.75;">Slobodno mesto na klupi</div>
+          </div>
+          <span class="bench-pill">Kupi</span>
+        </div>`;
+    }
+    return `
+      <div class="bench-card" style="${isSel ? "border-color:#84cc16;box-shadow:0 0 0 2px #84cc16;" : ""}" onclick="onRosterSlotClick(${rIdx}, ${p.id})">
+        <div>
+          <div style="font-weight:900;font-size:.95rem;">${p.name}</div>
+          <div style="font-size:.78rem;opacity:.85;">${p.club} · #${p.num} · AVG ${p.avg || "—"}</div>
+        </div>
+        <span class="bench-pill">${playerPts(p.id)} FPT</span>
+      </div>`;
+  }).join("");
+
+  // Market
+  const clubs = [...new Set(db.players.map(p => p.club))].sort();
+  const cf = document.getElementById("clubFilter");
+  const curC = cf.value;
+  cf.innerHTML = `<option value="">Svi klubovi</option>` + clubs.map(c => `<option value="${c}">${c}</option>`).join("");
+  cf.value = curC;
+  const q = document.getElementById("qInput").value.toLowerCase().trim();
+
+  document.getElementById("marketList").innerHTML = db.players
+    .filter(p => (!curC || p.club === curC) && (!q || p.name.toLowerCase().includes(q) || p.club.toLowerCase().includes(q)))
+    .slice()
+    .sort(sortByPriceDesc)
+    .map(p => {
+      const owned = t.roster.includes(p.id);
+      const can = !owned && t.roster.length < TOTAL_LIMIT && t.budget >= p.price - 1e-9;
+      return `
+        <div class="list-row">
+          <div>
+            <b>${p.name}</b> <span style="color:#6b7280;font-size:.8rem;">(${p.club} · AVG ${p.avg || "—"})</span>
+            <div style="font-size:.8rem;color:#b45309;font-weight:800;">${p.price.toFixed(1)} CR</div>
+          </div>
+          <button class="btn-sm ${can ? "orange" : ""}" ${can ? "" : "disabled"} onclick="buyPlayer(${p.id})">${owned ? "U timu" : "Kupi"}</button>
+        </div>`;
+    }).join("");
+
+  document.getElementById("livePlayer").innerHTML = db.players.map(p => `<option value="${p.id}">${p.name} (${p.club})</option>`).join("");
+  document.getElementById("liveHistory").innerHTML = t.legs.slice().reverse().map(l => {
+    const p = db.players.find(x => x.id === l.playerId);
+    return `<div>• <b>${p ? p.name : ""}</b> — ${l.leg}. ruka: ${l.pins} čunjeva (9-ke: ${l.nines}) → <b>+${l.pts}</b></div>`;
+  }).join("") || "Još nema unetih ruku.";
+
+  document.getElementById("jsonBox").value = JSON.stringify(db.players, null, 2);
+}
+
+function onRosterSlotClick(idx, id) {
+  const t = curTeam();
+  if (capMode) {
+    t.captainId = id;
+    capMode = false;
+    document.getElementById("capModeBtn").classList.remove("cap-on");
+    render();
+    return;
+  }
+  if (swapFromIndex === null) {
+    swapFromIndex = idx;
+    render();
+    return;
+  }
+  if (swapFromIndex === idx) {
+    swapFromIndex = null;
+    render();
+    return;
+  }
+  const tmp = t.roster[swapFromIndex];
+  t.roster[swapFromIndex] = t.roster[idx];
+  t.roster[idx] = tmp;
+  swapFromIndex = null;
+  render();
+}
+
+function buyPlayer(id) {
+  const t = curTeam();
+  const p = db.players.find(x => x.id === id);
+  if (!p || t.roster.includes(id) || t.roster.length >= TOTAL_LIMIT || t.budget < p.price) return;
+  if (!t.name) t.name = t.defaultName;
+  t.budget = +(t.budget - p.price).toFixed(2);
+  t.roster.push(id);
+  if (!t.captainId) t.captainId = id;
+  render();
+}
+
+function removePlayer(id) {
+  const t = curTeam();
+  const p = db.players.find(x => x.id === id);
+  if (!p) return;
+  t.roster = t.roster.filter(x => x !== id);
+  t.budget = +(t.budget + p.price).toFixed(2);
+  if (t.captainId === id) t.captainId = t.roster[0] || null;
+  swapFromIndex = null;
+  render();
+}
+
+function addLeg() {
+  if (!isUnlocked) return alert("Zaključano.");
+  const t = curTeam();
+  const playerId = +document.getElementById("livePlayer").value;
+  const leg = +document.getElementById("liveLeg").value;
+  const pins = +document.getElementById("livePins").value;
+  const nines = +document.getElementById("liveNines").value || 0;
+  if (!pins) return alert("Upiši čunjeve.");
+  const pts = Math.round((pins - 120) * 0.65 + nines * 4);
+  t.legs.push({ playerId, leg, pins, nines, pts });
+  document.getElementById("livePins").value = "";
+  render();
+}
+
+function finishRound() {
+  if (!isUnlocked) return alert("Zaključano.");
+  const t = curTeam();
+  const liveTotal = t.roster.reduce((s, id) => s + playerPts(id), 0);
+  t.savedFpt = +(t.savedFpt + liveTotal).toFixed(1);
+  t.legs = [];
+  db.round += 1;
+  render();
+  alert(`Kolo zaključeno! Upisano ${liveTotal} FPT.`);
+}
+
+function saveJson() {
+  if (!isUnlocked) return alert("Zaključano.");
+  try {
+    const parsed = JSON.parse(document.getElementById("jsonBox").value);
+    if (!Array.isArray(parsed) || !parsed.length) throw new Error("Prazno");
+    db.players = parsed.slice().sort(sortByPriceDesc);
+    db.teams = [makeEmptyTeam("Tim 1"), makeEmptyTeam("Tim 2"), makeEmptyTeam("Tim 3")];
+    render();
+    alert("Sačuvano!");
+  } catch (e) {
+    alert("Greška u JSON-u: " + e.message);
+  }
+}
+
+document.getElementById("qInput").addEventListener("input", render);
+document.getElementById("clubFilter").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
